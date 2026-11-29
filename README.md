@@ -62,8 +62,7 @@ khadoom-agent-harness/
 │   ├── embeddings/                # Per-profile embeddings (OpenAI 1536d, Qwen 1024d)
 │   ├── logs/query-logs.jsonl      # Append-only query telemetry & cost logs
 │   └── stores/                    # Live store JSONs, snapshots & changelogs
-├── docs/RAG_IMPLEMENTATION_SPEC.md
-├── evals/                         # Bilingual RAG dataset, retrieval benchmark & Ragas scorer
+├── evals/                         # Bilingual RAG + Agent eval datasets, benchmarks & Ragas scorer
 ├── notebooks/                     # Colab L4 vLLM (Qwen3) + Embeddings & BGE-M3 sidecar
 ├── src/
 │   ├── index.ts & server.ts       # Library exports + HTTP/SSE API & static SPA server (3005)
@@ -75,8 +74,9 @@ khadoom-agent-harness/
 │   ├── schema/, staging/, storage/# Zod schemas, reversible staging & high-water snapshots
 │   └── telemetry/query-logger.ts  # Speed, latency & cost logger
 ├── ui/                            # React 18 + Vite Web Dashboard (ChatPane, StorePane, Header, ProposalCard)
-├── test/index.test.ts             # 43-stage automated test suite
+├── test/index.test.ts             # 45-stage automated test suite
 ├── docker-compose.yml             # Local Qdrant VectorDB service (Ports 6333/6334)
+├── requirements.txt               # Python evaluation dependencies (Ragas)
 └── package.json
 ```
 
@@ -188,7 +188,7 @@ npm start
 | **VectorDB (Qdrant)** | Run `docker compose up -d` (local port `6333`) or set `QDRANT_URL` + `QDRANT_API_KEY` in `.env`. | Startup auto-migrates existing file embeddings into `khadoom_docs_openai` / `khadoom_docs_qwen` at zero API cost. |
 | **Reset Semantic Cache** | `rm data/cache/semantic-cache.json` (PowerShell: `Remove-Item data/cache/semantic-cache.json -Force`). | Clears warm Q&A hits; action mutations bypass cache automatically. |
 | **Arabic Dialect & Constraints** | Tune `ARABIC_STOPWORDS` / prefix regex in [`bm25-search.ts`](src/rag/bm25-search.ts); set `supportedCurrencies` / `supportedCountries` in doc frontmatter. | Improves GCC/MENA recall and enforces strict regional doc isolation (e.g., KNet vs SAR). |
-| **Build UI & Verify** | `npm run ui:build` · `npm test` · `npm run eval:rag` (`python evals/score_with_ragas.py`) | Compiles `ui/dist/`, runs the 43-stage test suite, and benchmarks RAG pipelines ([`evals/README.md`](evals/README.md)). |
+| **Build UI & Verify** | `npm run ui:build` · `npm test` · `npm run eval:rag` (`python evals/score_with_ragas.py`) · `npm run eval:agent` | Compiles `ui/dist/`, runs the 45-stage test suite, and benchmarks RAG & Agent/Quantization pipelines ([`evals/README.md`](evals/README.md)). |
 
 **Doc Frontmatter Template (`data/docs/*.md`):**
 ```markdown
@@ -213,11 +213,11 @@ Run the full automated suite:
 npm test
 ```
 
-The 43-stage suite ([`test/index.test.ts`](test/index.test.ts)) covers four areas using in-memory/mocked LLM calls (no external API keys required):
+The 45-stage suite ([`test/index.test.ts`](test/index.test.ts)) covers four areas using in-memory/mocked LLM calls (no external API keys required):
 - **Mutation & Versioning Engine**: Zod validation, RFC 6902 + predicate/arithmetic/wildcard compilation, semantic diffing, no-op detection, optimistic concurrency (staging & commit TOCTOU guards), and high-water mark rollbacks.
 - **Bilingual Hybrid RAG & Qdrant**: Markdown chunking, Arabic clitic normalization, constraint isolation (`SAR` vs `KWD`), RRF + cross-encoder reranking/fallback, Qdrant UUID determinism & native `querySimilar`, citation passage highlighting, and context-scoped semantic caching.
-- **Agent Loop & Provider Routing**: Bounded session memory, self-correction context preservation, malformed tool-call JSON recovery, forced `propose_store_changes` on modify turns, `<think>` stripping, and `ProviderRouter` availability/switching.
-- **Live Streaming & Telemetry**: Per-model cost/throughput (`tok/s`, `P50`/`P95`) aggregation and `AgentStep` (`onStep`) live running/done stream emissions.
+- **Agent Loop & Provider Routing**: Bounded session memory, self-correction context preservation, malformed tool-call JSON recovery, forced `propose_store_changes` on modify & compound turns, `<think>` stripping, and `ProviderRouter` availability/switching.
+- **Live Streaming, Telemetry & Evals**: Per-model cost/throughput (`tok/s`, `P50`/`P95`) aggregation, `AgentStep` (`onStep`) live running/done emissions, and 18-task eval dataset/scorer validation.
 
 ---
 
