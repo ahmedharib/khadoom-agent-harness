@@ -143,11 +143,10 @@ export class KhadoomAgent {
     this.baseURL = resolvedBaseURL;
     this.model = resolvedModel;
     this.disableThinking =
-      config.disableThinking ??
-      (process.env.LLM_DISABLE_THINKING === "true" ||
-        (Boolean(resolvedBaseURL) &&
-          /^qwen/i.test(resolvedModel) &&
-          process.env.LLM_DISABLE_THINKING !== "false"));
+      Boolean(resolvedBaseURL) &&
+      (config.disableThinking ??
+        (process.env.LLM_DISABLE_THINKING === "true" ||
+          (/^qwen/i.test(resolvedModel) && process.env.LLM_DISABLE_THINKING !== "false")));
 
     this.openai = new OpenAI({
       apiKey: resolvedApiKey,

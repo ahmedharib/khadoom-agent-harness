@@ -8,6 +8,8 @@ dist/
 .env
 .env.*
 !.env.example
+.venv/
+venv/
 
 # Runtime demo data & logs (keep data/docs tracked for fresh clones)
 /data/*
